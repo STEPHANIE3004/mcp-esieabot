@@ -46,11 +46,20 @@ class CameraController:
         Returns:
             Dictionnaire avec 'path' et 'base64_data'.
         """
+        # --- MODE SIMULATION (STUB) ---
         if not self.host:
-            # Mode simulation (stub)
-            dummy = base64.b64encode(b"FAKE_IMAGE_DATA")
-        return {"path": "/tmp/fake.jpg", "base64_data": dummy}
+            try:
+                # On lit ton image PNG réelle
+                with open("debug_photo.png", "rb") as f:
+                    # On encode en base64 et on décode en string pour le JSON
+                    dummy = base64.b64encode(f.read()).decode("utf-8")
+                return {"path": "local://debug_photo.png", "base64_data": dummy}
+            except FileNotFoundError:
+                # Si l'image est absente, on renvoie un message d'erreur en base64
+                error_msg = base64.b64encode(b"IMAGE_NOT_FOUND").decode("utf-8")
+                return {"path": "error", "base64_data": error_msg}
 
+        # --- MODE RÉEL (SSH) ---
         if filename is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             filename = f"capture_{timestamp}.jpg"

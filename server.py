@@ -169,15 +169,25 @@ def detach_servo(ctx: Context[ServerSession, RobotContext]) -> str:
 # ─── Exercice 6 — Tool caméra ──────────────────────────────────────────────────
 
 @mcp.tool()
-def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
+async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     """Prend une photo avec la caméra de l'esieabot.
 
-    Retourne l'image capturée.
+    Retourne l'image capturée (en simulation ou réelle).
     """
-    camera = ctx.request_context.lifespan_context.camera
-    result = camera.capture()
-    return Image(data=result["base64_data"], format="jpeg")
+    await ctx.info("Capture photo en cours...")
 
+    # Récupération du contrôleur via le contexte
+    camera = ctx.request_context.lifespan_context.camera
+
+    # Exécution de la capture (renvoie le dictionnaire avec le base64)
+    result = camera.capture()
+
+    # 1. On encode la string base64 en bytes (requis pour l'objet Image)
+    # 2. On change le format en "png" car ton fichier de test est un PNG
+    return Image(
+        data=result["base64_data"].encode("utf-8"),
+        format="png"
+    )
 
 # ─── Exercice 7 — Resources ────────────────────────────────────────────────────
 
