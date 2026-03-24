@@ -47,9 +47,9 @@ class CameraController:
             Dictionnaire avec 'path' et 'base64_data'.
         """
         if not self.host:
-            # Mode simulation (stub) — pas de Pi connecté
-            dummy = base64.b64encode(b"FAKE_IMAGE_DATA").decode("utf-8")
-            return {"path": "/tmp/fake.jpg", "base64_data": dummy}
+            # Mode simulation (stub)
+            dummy = base64.b64encode(b"FAKE_IMAGE_DATA")
+        return {"path": "/tmp/fake.jpg", "base64_data": dummy}
 
         if filename is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
