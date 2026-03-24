@@ -49,8 +49,8 @@ class CameraController:
         # --- MODE SIMULATION (STUB) ---
         if not self.host:
             try:
-                # On lit ton image PNG réelle
-                with open("debug_photo.png", "rb") as f:
+                # On lit ton image JPG réelle
+                with open("debug_photo.jpg", "rb") as f:
                     # On encode en base64 et on décode en string pour le JSON
                     dummy = base64.b64encode(f.read()).decode("utf-8")
                 return {"path": "local://debug_photo.png", "base64_data": dummy}
