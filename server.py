@@ -186,7 +186,7 @@ async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     # 2. On change le format en "png" car ton fichier de test est un PNG
     return Image(
         data=result["base64_data"].encode("utf-8"),
-        format="jpg"
+        format="jpeg"
     )
 
 # ─── Exercice 7 — Resources ────────────────────────────────────────────────────
