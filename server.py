@@ -1,4 +1,5 @@
 import os
+import base64
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -179,13 +180,14 @@ async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     # Récupération du contrôleur via le contexte
     camera = ctx.request_context.lifespan_context.camera
 
-    # Exécution de la capture (renvoie le dictionnaire avec le base64)
+    # Exécution de la capture (renvoie le dictionnaire avec la chaîne base64)
     result = camera.capture()
 
-    # 1. On encode la string base64 en bytes (requis pour l'objet Image)
-    # 2. On change le format en "png" car ton fichier de test est un PNG
+    # On décode le base64 pour obtenir les octets binaires réels
+    raw_image_bytes = base64.b64decode(result["base64_data"])
+
     return Image(
-        data=result["base64_data"].encode("utf-8"),
+        data=raw_image_bytes,
         format="jpeg"
     )
 
