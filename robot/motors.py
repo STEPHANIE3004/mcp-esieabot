@@ -6,21 +6,18 @@ import time
 class MotorController:
     """Contrôleur des moteurs de l'esieabot via pigpiod.
 
-    Selon l'environnement :
-    - Sur le Pi : connexion locale à pigpiod
-    - Sur le PC avec ESIEABOT_HOST : connexion distante au pigpiod du Pi
-    - Sur le PC sans ESIEABOT_HOST : stub (simulation console)
+    Supporte la connexion partagée (Bonus E) et le mode simulation (Stub).
     """
 
     def __init__(
-        self,
-        pi: pigpio.pi | None = None,
-        left_fwd: int = 24,
-        left_bwd: int = 23,
-        right_fwd: int = 7,
-        right_bwd: int = 8,
+            self,
+            pi: pigpio.pi | None = None,
+            left_fwd: int = 24,
+            left_bwd: int = 23,
+            right_fwd: int = 7,
+            right_bwd: int = 8,
     ):
-        # 1. Tentative de connexion initiale
+        # 1. Gestion de la connexion (Priorité au pi partagé du lifespan)
         if pi is not None:
             self.pi = pi
         elif ESIEABOT_HOST:
@@ -30,10 +27,9 @@ class MotorController:
 
         # 2. Bascule en mode simulation si la connexion a échoué
         if not self.pi.connected:
-            print("⚠️ pigpio non trouvé. Passage en mode SIMULATION (Stub).")
-            self.pi = Stub()
-        else:
-            print("✅ Connecté au matériel (pigpiod)")
+            if not isinstance(self.pi, Stub):  # Évite les messages en boucle
+                print("⚠️ pigpio non trouvé. Passage en mode SIMULATION (Motors Stub).")
+                self.pi = Stub()
 
         self.left_fwd = left_fwd
         self.left_bwd = left_bwd
@@ -66,7 +62,7 @@ class MotorController:
         return f"Reculé pendant {duration}s"
 
     def turn_left(self, duration: float = 0.5) -> str:
-        """Fait tourner le robot à gauche."""
+        """Fait tourner le robot à gauche (rotation sur place)."""
         self.pi.write(self.right_fwd, 1)
         self.pi.write(self.left_bwd, 1)
         self.pi.write(self.left_fwd, 0)
@@ -76,7 +72,7 @@ class MotorController:
         return f"Tourné à gauche pendant {duration}s"
 
     def turn_right(self, duration: float = 0.5) -> str:
-        """Fait tourner le robot à droite."""
+        """Fait tourner le robot à droite (rotation sur place)."""
         self.pi.write(self.left_fwd, 1)
         self.pi.write(self.right_bwd, 1)
         self.pi.write(self.right_fwd, 0)
@@ -92,6 +88,5 @@ class MotorController:
         return "Moteurs arrêtés"
 
     def cleanup(self):
-        """Libère les ressources pigpio."""
+        """Arrête les moteurs sans fermer la connexion pi (géré par le serveur)."""
         self.stop()
-        self.pi.stop()

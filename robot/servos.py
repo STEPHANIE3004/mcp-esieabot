@@ -1,11 +1,11 @@
 from robot import pigpio, ESIEABOT_HOST
-from .stub import Pi as Stub # Import de la simulation
+from .stub import Pi as Stub
+
 
 class ServoController:
     """Contrôleur de servomoteur via pigpiod.
 
-    Les consignes PWM vont de 500 (min) à 2500 (max).
-    0 désarme le servomoteur.
+    Supporte la connexion partagée et le mode simulation.
     """
 
     def __init__(
@@ -15,7 +15,7 @@ class ServoController:
             min_pulse: int = 500,
             max_pulse: int = 2500,
     ):
-        # 1. Tentative de connexion
+        # 1. Gestion de la connexion partagée
         if pi is not None:
             self.pi = pi
         elif ESIEABOT_HOST:
@@ -23,12 +23,11 @@ class ServoController:
         else:
             self.pi = pigpio.pi()
 
-        # 2. GESTION DU MODE SIMULATION
+        # 2. Gestion du mode simulation
         if not self.pi.connected:
-            print("⚠️ pigpio non trouvé (Servos). Passage en mode SIMULATION (Stub).")
-            self.pi = Stub()  # On utilise le simulateur au lieu de crasher
-        else:
-            print("✅ Servos connectés au matériel (pigpiod)")
+            if not isinstance(self.pi, Stub):
+                print("⚠️ pigpio non trouvé. Passage en mode SIMULATION (Servo Stub).")
+                self.pi = Stub()
 
         self.gpio = gpio
         self.min_pulse = min_pulse
@@ -38,22 +37,13 @@ class ServoController:
         self.pi.set_mode(self.gpio, pigpio.OUTPUT)
 
     def set_angle(self, angle: int) -> str:
-        """Positionne le servomoteur à un angle donné (0-180°).
-
-        Args:
-            angle: Angle en degrés, entre 0 et 180.
-        """
-        # 1. Validation de l'angle
+        """Positionne le servomoteur à un angle donné (0-180°)."""
         if not 0 <= angle <= 180:
             return "Erreur : angle hors limites (0-180°)"
 
-        # 2. Formule de conversion angle → pulse width
         pulse = self.min_pulse + (angle / 180) * (self.max_pulse - self.min_pulse)
-
-        # 3. Action physique (ou via stub)
         self.pi.set_servo_pulsewidth(self.gpio, int(pulse))
 
-        # 4. Retour pour le client MCP
         return f"Servo positionné à {angle}° (pulse={int(pulse)}µs)"
 
     def detach(self) -> str:
@@ -62,5 +52,5 @@ class ServoController:
         return "Servomoteur désarmé"
 
     def cleanup(self):
-        """Libère les ressources."""
+        """Désarme le servo sans fermer la connexion pi."""
         self.detach()
