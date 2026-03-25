@@ -1,16 +1,18 @@
 [project]
 name = "mcp-esieabot"
 version = "0.1.0"
-description = ""
+description = "Serveur MCP pour le contrôle de l'esieabot avec mode simulation"
 authors = [
     {name = "Vanelle Stephanie MANGOUA DJOUSSEU",email = "vanellestephanie.mangouadjousseu@et.esiea.fr"}
 ]
 requires-python = "^3.11"
 dependencies = [
-    "mcp[cli] (>=1.26.0,<2.0.0)"
+    "mcp[cli] (>=1.26.0,<2.0.0)",
+    "pigpio (>=1.78,<2.0)"
 ]
 
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+

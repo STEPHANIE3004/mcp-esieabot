@@ -1,4 +1,5 @@
 from robot import pigpio, ESIEABOT_HOST
+from .stub import Pi as Stub
 import time
 
 
@@ -19,6 +20,7 @@ class MotorController:
         right_fwd: int = 7,
         right_bwd: int = 8,
     ):
+        # 1. Tentative de connexion initiale
         if pi is not None:
             self.pi = pi
         elif ESIEABOT_HOST:
@@ -26,19 +28,20 @@ class MotorController:
         else:
             self.pi = pigpio.pi()
 
+        # 2. Bascule en mode simulation si la connexion a échoué
         if not self.pi.connected:
-            raise RuntimeError(
-                "Impossible de se connecter à pigpiod"
-                + (f" sur {ESIEABOT_HOST}:8888" if ESIEABOT_HOST else "")
-            )
+            print("⚠️ pigpio non trouvé. Passage en mode SIMULATION (Stub).")
+            self.pi = Stub()
+        else:
+            print("✅ Connecté au matériel (pigpiod)")
 
         self.left_fwd = left_fwd
         self.left_bwd = left_bwd
         self.right_fwd = right_fwd
         self.right_bwd = right_bwd
 
-        for gpio in [self.left_fwd, self.left_bwd,
-                     self.right_fwd, self.right_bwd]:
+        # 3. Configuration des GPIO
+        for gpio in [self.left_fwd, self.left_bwd, self.right_fwd, self.right_bwd]:
             self.pi.set_mode(gpio, pigpio.OUTPUT)
             self.pi.write(gpio, 0)
 
@@ -84,8 +87,7 @@ class MotorController:
 
     def stop(self) -> str:
         """Arrête tous les moteurs immédiatement."""
-        for gpio in [self.left_fwd, self.left_bwd,
-                     self.right_fwd, self.right_bwd]:
+        for gpio in [self.left_fwd, self.left_bwd, self.right_fwd, self.right_bwd]:
             self.pi.write(gpio, 0)
         return "Moteurs arrêtés"
 

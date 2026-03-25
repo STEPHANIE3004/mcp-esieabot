@@ -18,18 +18,20 @@ import os
 ESIEABOT_HOST: str | None = os.environ.get("ESIEABOT_HOST")
 
 try:
-    import pigpio  # Disponible uniquement sur Raspberry Pi (ou pip install pigpio)
+    import pigpio  # Tente de charger le vrai package pigpio
 except ImportError:
-    if ESIEABOT_HOST:
-        # Architecture B : on a besoin du vrai pigpio pour la connexion remote.
-        # Si pigpio n'est pas installé sur le PC, on peut l'installer :
-        #   pip install pigpio
-        # (seul le client Python est nécessaire, pas le démon pigpiod)
-        raise ImportError(
-            "Architecture B détectée (ESIEABOT_HOST est défini) mais le "
-            "package pigpio n'est pas installé.\n"
-            "Installez-le avec : poetry add pigpio"
-        )
-    # Aucun hôte distant → mode simulation (stub)
-    from robot import stub as pigpio  # type: ignore[no-redef]
-    print("⚠️  pigpio non disponible — mode simulation activé")
+    # Si on est sur PC et que pigpio n'est pas installé, on bascule sur le stub
+    from robot import stub as pigpio_stub
+
+    # On crée un alias pour que 'pigpio.pi' fonctionne partout
+    # même si on utilise la simulation
+    pigpio = pigpio_stub
+
+    # On s'assure que la classe 'pi' du stub est accessible via 'pigpio.pi'
+    if hasattr(pigpio_stub, 'Pi'):
+        setattr(pigpio, 'pi', pigpio_stub.Pi)
+
+    print("⚠️  pigpio (réel) non disponible — mode simulation activé")
+
+# Exportation des variables pour les autres fichiers du dossier robot/
+__all__ = ["pigpio", "ESIEABOT_HOST"]

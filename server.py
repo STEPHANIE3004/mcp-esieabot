@@ -25,8 +25,12 @@ class RobotContext:
 # ─── Lifespan ──────────────────────────────────────────────────────────────────
 
 @asynccontextmanager
-async def robot_lifespan(server: FastMCP) -> AsyncIterator[RobotContext]:
-    """Initialise le matériel au démarrage, libère à l'arrêt."""
+async def robot_lifespan(_server: FastMCP) -> AsyncIterator[RobotContext]:
+    """Initialise le matériel au démarrage, libère à l'arrêt.
+
+    Args:
+        _server: L'instance FastMCP (préfixé par _ pour ignorer l'avertissement 'non utilisé').
+    """
     motors = MotorController()
     servos = ServoController()
     camera = CameraController()
@@ -79,6 +83,7 @@ def move_forward(
     """Fait avancer l'esieabot en ligne droite.
 
     Args:
+        ctx: Contexte de la requête MCP.
         duration: Durée du déplacement en secondes (0.1 à 10.0).
     """
     if not 0.1 <= duration <= 10.0:
@@ -95,6 +100,7 @@ def move_backward(
     """Fait reculer l'esieabot en ligne droite.
 
     Args:
+        ctx: Contexte de la requête MCP.
         duration: Durée du déplacement en secondes (0.1 à 10.0).
     """
     if not 0.1 <= duration <= 10.0:
@@ -111,6 +117,7 @@ def turn_left(
     """Fait tourner l'esieabot à gauche.
 
     Args:
+        ctx: Contexte de la requête MCP.
         duration: Durée de la rotation en secondes (0.1 à 5.0).
     """
     if not 0.1 <= duration <= 5.0:
@@ -127,6 +134,7 @@ def turn_right(
     """Fait tourner l'esieabot à droite.
 
     Args:
+        ctx: Contexte de la requête MCP.
         duration: Durée de la rotation en secondes (0.1 à 5.0).
     """
     if not 0.1 <= duration <= 5.0:
@@ -137,7 +145,11 @@ def turn_right(
 
 @mcp.tool()
 def emergency_stop(ctx: Context[ServerSession, RobotContext]) -> str:
-    """Arrête immédiatement tous les moteurs du robot."""
+    """Arrête immédiatement tous les moteurs du robot.
+
+    Args:
+        ctx: Contexte de la requête MCP.
+    """
     motors = ctx.request_context.lifespan_context.motors
     return motors.stop()
 
@@ -152,6 +164,7 @@ def set_servo_angle(
     """Positionne le servomoteur à un angle donné.
 
     Args:
+        ctx: Contexte de la requête MCP.
         angle: Angle en degrés, entre 0 et 180.
     """
     if not 0 <= angle <= 180:
@@ -162,7 +175,11 @@ def set_servo_angle(
 
 @mcp.tool()
 def detach_servo(ctx: Context[ServerSession, RobotContext]) -> str:
-    """Désarme le servomoteur (arrête le signal PWM)."""
+    """Désarme le servomoteur (arrête le signal PWM).
+
+    Args:
+        ctx: Contexte de la requête MCP.
+    """
     servos = ctx.request_context.lifespan_context.servos
     return servos.detach()
 
@@ -173,7 +190,8 @@ def detach_servo(ctx: Context[ServerSession, RobotContext]) -> str:
 async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     """Prend une photo avec la caméra de l'esieabot.
 
-    Retourne l'image capturée (en simulation ou réelle).
+    Args:
+        ctx: Contexte de la requête MCP.
     """
     await ctx.info("Capture photo en cours...")
 
@@ -217,7 +235,11 @@ def get_robot_status() -> str:
 
 @mcp.resource("robot://captures/{filename}")
 def get_capture(filename: str) -> str:
-    """Récupère les métadonnées d'une capture photo."""
+    """Récupère les métadonnées d'une capture photo.
+
+    Args:
+        filename: Nom du fichier image.
+    """
     from pathlib import Path
     filepath = Path(f"./captures/{filename}")
     if not filepath.exists():

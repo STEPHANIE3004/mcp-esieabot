@@ -1,5 +1,5 @@
 from robot import pigpio, ESIEABOT_HOST
-
+from .stub import Pi as Stub # Import de la simulation
 
 class ServoController:
     """Contrôleur de servomoteur via pigpiod.
@@ -15,6 +15,7 @@ class ServoController:
             min_pulse: int = 500,
             max_pulse: int = 2500,
     ):
+        # 1. Tentative de connexion
         if pi is not None:
             self.pi = pi
         elif ESIEABOT_HOST:
@@ -22,8 +23,12 @@ class ServoController:
         else:
             self.pi = pigpio.pi()
 
+        # 2. GESTION DU MODE SIMULATION
         if not self.pi.connected:
-            raise RuntimeError("Impossible de se connecter à pigpiod")
+            print("⚠️ pigpio non trouvé (Servos). Passage en mode SIMULATION (Stub).")
+            self.pi = Stub()  # On utilise le simulateur au lieu de crasher
+        else:
+            print("✅ Servos connectés au matériel (pigpiod)")
 
         self.gpio = gpio
         self.min_pulse = min_pulse
@@ -43,13 +48,12 @@ class ServoController:
             return "Erreur : angle hors limites (0-180°)"
 
         # 2. Formule de conversion angle → pulse width
-        # pulse = 500 + (angle / 180) * (2500 - 500)
         pulse = self.min_pulse + (angle / 180) * (self.max_pulse - self.min_pulse)
 
         # 3. Action physique (ou via stub)
         self.pi.set_servo_pulsewidth(self.gpio, int(pulse))
 
-        # 4. Retour obligatoire d'une chaîne de caractères (évite l'erreur Pydantic)
+        # 4. Retour pour le client MCP
         return f"Servo positionné à {angle}° (pulse={int(pulse)}µs)"
 
     def detach(self) -> str:

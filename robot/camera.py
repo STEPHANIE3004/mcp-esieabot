@@ -14,10 +14,10 @@ class CameraController:
     """
 
     def __init__(
-        self,
-        host: str | None = None,
-        ssh_user: str = "pi",
-        capture_dir: str = "/tmp/esieabot_captures",
+            self,
+            host: str | None = None,
+            ssh_user: str = "pi",
+            capture_dir: str = "/tmp/esieabot_captures",
     ):
         self.host = host or ESIEABOT_HOST
         self.ssh_user = ssh_user
@@ -25,8 +25,17 @@ class CameraController:
         self.local_dir = Path("./captures")
         self.local_dir.mkdir(parents=True, exist_ok=True)
 
+        # GESTION DU MODE SIMULATION
+        if not self.host:
+            print("⚠️ Aucun hôte caméra. Passage en mode SIMULATION (Photo locale).")
+        else:
+            print(f"✅ Caméra configurée pour l'hôte : {self.host}")
+
     def _ssh_run(self, command: str) -> str:
         """Exécute une commande sur le Pi via SSH."""
+        if not self.host:
+            return ""
+
         result = subprocess.run(
             ["ssh", f"{self.ssh_user}@{self.host}", command],
             capture_output=True,
@@ -49,15 +58,15 @@ class CameraController:
         # --- MODE SIMULATION (STUB) ---
         if not self.host:
             try:
-                # On lit ton image JPG réelle
+                # On tente de lire l'image de debug
                 with open("debug_photo.jpg", "rb") as f:
-                    # On encode en base64 et on décode en string pour le JSON
                     dummy = base64.b64encode(f.read()).decode("utf-8")
-                return {"path": "local://debug_photo.png", "base64_data": dummy}
+                return {"path": "local://debug_photo.jpg", "base64_data": dummy}
             except FileNotFoundError:
-                # Si l'image est absente, on renvoie un message d'erreur en base64
-                error_msg = base64.b64encode(b"IMAGE_NOT_FOUND").decode("utf-8")
-                return {"path": "error", "base64_data": error_msg}
+                # Si l'image est absente, on renvoie un placeholder vide encodé
+                # pour éviter de faire planter Claude
+                error_placeholder = base64.b64encode(b"IMAGE_MISSING").decode("utf-8")
+                return {"path": "error", "base64_data": error_placeholder}
 
         # --- MODE RÉEL (SSH) ---
         if filename is None:
