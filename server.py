@@ -79,7 +79,7 @@ def identify(verbose: bool = False) -> str:
     """Retourne les informations d'identification du robot.
 
     Args:
-        verbose: Si True, inclut les détails système.
+        verbose: Si True, inclut les détails système (OS, version Python).
     """
     import socket
     info = f"esieabot — {socket.gethostname()}"
@@ -97,9 +97,17 @@ async def move_forward(
         ctx: Context[ServerSession, RobotContext],
         duration: float = 1.0,
 ) -> str:
-    """Fait avancer l'esieabot avec suivi de progression RÉEL."""
+    """Fait avancer l'esieabot en ligne droite pendant une durée donnée.
+
+    Le robot avance avec les deux moteurs en marche avant simultanément.
+    La progression est reportée en temps réel à Claude pendant le déplacement.
+
+    Args:
+        ctx: Contexte de la requête MCP.
+        duration: Durée du déplacement en secondes (0.1 à 10.0).
+    """
     if not 0.1 <= duration <= 10.0:
-        return "Erreur : durée hors limites."
+        return "Erreur : durée hors limites [0.1–10.0]."
 
     motors = ctx.request_context.lifespan_context.motors
     await ctx.info(f"Déclenchement des moteurs pour {duration}s...")
@@ -111,25 +119,31 @@ async def move_forward(
     # 2. On gère la progression et l'attente en MÊME TEMPS
     steps = 5
     for i in range(1, steps + 1):
-        await asyncio.sleep(duration / steps) # On attend un petit peu
-        await ctx.report_progress(progress=i, total=steps) # On envoie l'info à Claude
+        await asyncio.sleep(duration / steps)  # On attend un petit peu
+        await ctx.report_progress(progress=i, total=steps)  # On envoie l'info à Claude
 
     # 3. On éteint les moteurs à la fin
     motors.stop()
 
     return f"Avancé avec succès pendant {duration}s"
 
+
 @mcp.tool()
 def move_backward(
         ctx: Context[ServerSession, RobotContext],
         duration: float = 1.0,
 ) -> str:
-    """Fait reculer l'esieabot en ligne droite.
+    """Fait reculer l'esieabot en ligne droite pendant une durée donnée.
+
+    Le robot recule avec les deux moteurs en marche arrière simultanément,
+    puis s'arrête automatiquement à la fin de la durée spécifiée.
 
     Args:
         ctx: Contexte de la requête MCP.
-        duration: Durée du déplacement (0.1 à 10.0s).
+        duration: Durée du déplacement en secondes (0.1 à 10.0).
     """
+    if not 0.1 <= duration <= 10.0:
+        return "Erreur : durée hors limites [0.1–10.0]."
     motors = ctx.request_context.lifespan_context.motors
     return motors.backward(duration)
 
@@ -139,12 +153,17 @@ def turn_left(
         ctx: Context[ServerSession, RobotContext],
         duration: float = 0.5,
 ) -> str:
-    """Fait tourner l'esieabot à gauche.
+    """Fait pivoter l'esieabot sur la gauche pendant une durée donnée.
+
+    Le moteur gauche est freiné pendant que le moteur droit tourne en avant,
+    provoquant une rotation à gauche sur place. Le robot s'arrête ensuite automatiquement.
 
     Args:
         ctx: Contexte de la requête MCP.
-        duration: Durée (0.1 à 5.0s).
+        duration: Durée de la rotation en secondes (0.1 à 5.0).
     """
+    if not 0.1 <= duration <= 5.0:
+        return "Erreur : durée hors limites [0.1–5.0]."
     motors = ctx.request_context.lifespan_context.motors
     return motors.turn_left(duration)
 
@@ -154,12 +173,17 @@ def turn_right(
         ctx: Context[ServerSession, RobotContext],
         duration: float = 0.5,
 ) -> str:
-    """Fait tourner l'esieabot à droite.
+    """Fait pivoter l'esieabot sur la droite pendant une durée donnée.
+
+    Le moteur droit est freiné pendant que le moteur gauche tourne en avant,
+    provoquant une rotation à droite sur place. Le robot s'arrête ensuite automatiquement.
 
     Args:
         ctx: Contexte de la requête MCP.
-        duration: Durée (0.1 à 5.0s).
+        duration: Durée de la rotation en secondes (0.1 à 5.0).
     """
+    if not 0.1 <= duration <= 5.0:
+        return "Erreur : durée hors limites [0.1–5.0]."
     motors = ctx.request_context.lifespan_context.motors
     return motors.turn_right(duration)
 
@@ -167,6 +191,9 @@ def turn_right(
 @mcp.tool()
 def emergency_stop(ctx: Context[ServerSession, RobotContext]) -> str:
     """Arrête immédiatement tous les moteurs du robot.
+
+    Coupe l'alimentation des quatre broches moteur sans délai.
+    À utiliser en cas d'urgence ou pour interrompre tout déplacement en cours.
 
     Args:
         ctx: Contexte de la requête MCP.
@@ -184,10 +211,15 @@ def set_servo_angle(
 ) -> str:
     """Positionne le servomoteur à un angle donné.
 
+    Envoie un signal PWM au servomoteur pour l'orienter à l'angle spécifié.
+    Utilisé typiquement pour orienter la caméra ou un capteur monté sur tourelle.
+
     Args:
         ctx: Contexte de la requête MCP.
-        angle: Angle en degrés (0-180).
+        angle: Angle cible en degrés (0 à 180).
     """
+    if not 0 <= angle <= 180:
+        return "Erreur : angle hors limites [0–180]."
     servos = ctx.request_context.lifespan_context.servos
     return servos.set_angle(angle)
 
@@ -195,6 +227,9 @@ def set_servo_angle(
 @mcp.tool()
 def detach_servo(ctx: Context[ServerSession, RobotContext]) -> str:
     """Désarme le servomoteur (arrête le signal PWM).
+
+    Coupe le signal PWM envoyé au servo, le laissant libre de toute contrainte.
+    Permet d'économiser de l'énergie et d'éviter les vibrations au repos.
 
     Args:
         ctx: Contexte de la requête MCP.
@@ -209,6 +244,9 @@ def detach_servo(ctx: Context[ServerSession, RobotContext]) -> str:
 async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     """Prend une photo avec la caméra de l'esieabot.
 
+    Déclenche la capture via SSH sur le Raspberry Pi et retourne l'image
+    directement à Claude pour affichage dans la conversation.
+
     Args:
         ctx: Contexte de la requête MCP.
     """
@@ -220,13 +258,14 @@ async def take_photo(ctx: Context[ServerSession, RobotContext]) -> Image:
     return Image(data=raw_image_bytes, format="jpeg")
 
 
-# ─── Bonus C : Liste dynamique des captures (Transformé en Tool) ──────────────
+# ─── Bonus C : Liste dynamique des captures (Tool) ────────────────────────────
 
 @mcp.tool()
 def list_captures() -> str:
     """Liste tous les fichiers images disponibles dans le dossier captures.
 
     Cet outil permet de parcourir le catalogue des photos stockées sur le robot.
+    Retourne le nom et la taille de chaque fichier pour faciliter leur sélection.
     """
     from pathlib import Path
     # On s'assure que le chemin est relatif à la racine du projet
@@ -252,8 +291,11 @@ def list_captures() -> str:
 async def get_capture(filename: str) -> Image:
     """Récupère et affiche une photo spécifique stockée dans le dossier captures.
 
+    Charge le fichier image depuis le disque et le retourne à Claude pour
+    affichage direct dans la conversation.
+
     Args:
-        filename: Le nom exact du fichier (ex: capture1.jpg).
+        filename: Le nom exact du fichier à afficher (ex: capture_20250101.jpg).
     """
     from pathlib import Path
     filepath = Path(f"./captures/{filename}")
@@ -268,6 +310,8 @@ async def get_capture(filename: str) -> Image:
     # Retourne l'image au format MCP pour que Claude l'affiche
     return Image(data=image_bytes, format="jpeg")
 
+
+# ─── Resources ────────────────────────────────────────────────────────────────
 
 @mcp.resource("robot://status")
 def get_robot_status() -> str:
@@ -290,6 +334,20 @@ def get_robot_status() -> str:
         temp = mem = uptime = "(Mode simulation — Hors ligne)"
 
     return f"🌡️ Température: {temp}\n⏱️ Uptime: {uptime}\n\n🧠 Mémoire:\n{mem}"
+
+
+@mcp.resource("robot://captures")
+def get_captures_list() -> str:
+    """Liste statique des captures disponibles, accessible passivement par le client MCP.
+
+    Contrairement au tool list_captures, cette resource est exposée en lecture
+    permanente sans que Claude n'ait à décider de l'appeler.
+    """
+    from pathlib import Path
+    files = list(Path("./captures").glob("*.jpg"))
+    if not files:
+        return "Aucune capture disponible."
+    return "\n".join(f"{f.name} ({round(f.stat().st_size / 1024, 1)} KB)" for f in files)
 
 
 # ─── Exercice 8 — Prompt ───────────────────────────────────────────────────────
