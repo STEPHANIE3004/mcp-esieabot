@@ -1,10 +1,9 @@
 # mcp-esieabot
 
 Serveur MCP (Model Context Protocol) pour le contrôle de l'esieabot via Claude Desktop ou le MCP Inspector.  
-Développé dans le cadre du TD3 — Module Python ING3, ESIEA Paris.
+Développé dans le cadre du TD3 (module Python ING3), ESIEA Paris.
 
 **Auteure :** Vanelle Stéphanie MANGOUA DJOUSSEU  
-**Email :** vanellestephanie.mangouadjousseu@et.esiea.fr  
 **Dépôt :** https://gitlab.esiea.fr/stephanie_mangoua/mcp-esieabot
 
 ---
@@ -19,7 +18,7 @@ Claude appelle automatiquement les tools MCP correspondants et retourne les rés
 
 ---
 
-## Architecture choisie : Architecture B — Serveur MCP sur le PC
+## Architecture choisie : Architecture B (serveur MCP sur le PC)
 
 Le serveur MCP tourne sur le PC. Il se connecte au démon `pigpiod` du Raspberry Pi à distance via le réseau (port 8888) et à la caméra via SSH.
 
@@ -36,7 +35,7 @@ Votre PC                                         Raspberry Pi
 ```
 
 **Avantages de l'Architecture B :**
-- Aucun problème CORS/firewall — tout MCP est en localhost
+- Aucun problème CORS/firewall : tout MCP est en localhost
 - Debug facile depuis l'IDE (breakpoints, logs en temps réel)
 - Rechargement instantané sans déploiement Git sur le Pi
 - Mode simulation intégré pour développer sans robot
@@ -94,11 +93,11 @@ poetry install
 
 | Situation | `ESIEABOT_HOST` | `pigpio` installé ? | Mode activé |
 |-----------|-----------------|---------------------|-------------|
-| Développement PC pur | Non défini | Non | **Stub** — simulation console |
-| Architecture B (PC → Pi) | `192.168.x.x` | Oui | **Remote** — connexion pigpio distante |
-| Architecture A (sur le Pi) | Non défini | Oui | **Local** — pigpiod local |
+| Développement PC pur | Non défini | Non | **Stub** (simulation console) |
+| Architecture B (PC → Pi) | `192.168.x.x` | Oui | **Remote** (connexion pigpio distante) |
+| Architecture A (sur le Pi) | Non défini | Oui | **Local** (pigpiod local) |
 
-### Mode simulation — Stub GPIO
+### Mode simulation : Stub GPIO
 
 `robot/stub.py` simule tous les appels GPIO dans la console sans aucun matériel :
 
@@ -111,7 +110,7 @@ poetry install
 [STUB] pigpio déconnecté
 ```
 
-### Mode simulation — Caméra
+### Mode simulation : Caméra
 
 Si `ESIEABOT_HOST` n'est pas défini, `camera.py` retourne automatiquement `debug_photo.jpg` au lieu de tenter une connexion SSH. Cette photo (prise depuis la perspective du robot, au ras du sol) permet de tester le tool `take_photo` complètement hors ligne sans aucun crash.
 
@@ -140,7 +139,7 @@ ExecStart=/usr/bin/pigpiod -n
 sudo systemctl daemon-reload
 sudo systemctl restart pigpiod
 
-# Vérification — doit afficher une ligne avec *:8888
+# Vérification : doit afficher une ligne avec *:8888
 ss -tlnp | grep 8888
 ```
 
@@ -159,7 +158,7 @@ ssh pi@<IP_DE_TON_ESIEABOT> "echo OK"
 
 ## Lancement du serveur
 
-### Mode simulation — sans robot
+### Mode simulation : sans robot
 
 ```bash
 poetry run python server.py
@@ -173,7 +172,7 @@ Sortie attendue :
 INFO:     Uvicorn running on http://0.0.0.0:8000
 ```
 
-### Mode réel — Architecture B (PC → Pi)
+### Mode réel : Architecture B (PC → Pi)
 
 ```bash
 # Linux / macOS
@@ -204,17 +203,17 @@ Le serveur écoute sur **http://localhost:8000/mcp**.
 
 | Tool | Description | Validation entrée |
 |------|-------------|-------------------|
-| `ping` | Vérifie que le serveur est en ligne | — |
-| `identify` | Hostname, OS, version Python du robot | — |
+| `ping` | Vérifie que le serveur est en ligne | - |
+| `identify` | Hostname, OS, version Python du robot | - |
 | `move_forward` | Avance en ligne droite avec suivi de progression temps réel | durée [0.1–10.0 s] |
 | `move_backward` | Recule en ligne droite | durée [0.1–10.0 s] |
 | `turn_left` | Pivote à gauche sur place | durée [0.1–5.0 s] |
 | `turn_right` | Pivote à droite sur place | durée [0.1–5.0 s] |
-| `emergency_stop` | Arrêt immédiat de tous les moteurs | — |
+| `emergency_stop` | Arrêt immédiat de tous les moteurs | - |
 | `set_servo_angle` | Positionne le servomoteur à un angle précis | angle [0–180°] |
-| `detach_servo` | Désarme le servomoteur (coupe le signal PWM) | — |
-| `take_photo` | Prend une photo et la retourne directement à Claude | — |
-| `list_captures` | Liste toutes les photos dans `./captures/` avec leur taille | — |
+| `detach_servo` | Désarme le servomoteur (coupe le signal PWM) | - |
+| `take_photo` | Prend une photo et la retourne directement à Claude | - |
+| `list_captures` | Liste toutes les photos dans `./captures/` avec leur taille | - |
 | `get_capture` | Affiche une photo spécifique par nom de fichier | nom de fichier |
 
 ### Resources (2)
@@ -239,10 +238,10 @@ Exemple d'utilisation dans Claude Desktop :
 
 | Composant | GPIO BCM | Fonction |
 |-----------|----------|----------|
-| Moteur gauche — avance | 24 | Sens marche avant gauche |
-| Moteur gauche — recul | 23 | Sens marche arrière gauche |
-| Moteur droit — avance | 7 | Sens marche avant droit |
-| Moteur droit — recul | 8 | Sens marche arrière droit |
+| Moteur gauche (avance) | 24 | Sens marche avant gauche |
+| Moteur gauche (recul) | 23 | Sens marche arrière gauche |
+| Moteur droit (avance) | 7 | Sens marche avant droit |
+| Moteur droit (recul) | 8 | Sens marche arrière droit |
 | Servomoteur | 16 | Angle PWM (500–2500 µs) |
 
 ---
@@ -302,15 +301,14 @@ Connectez-vous à `http://localhost:8000/mcp` pour tester chaque tool individuel
 
 | Bonus | Description | Implémentation |
 |-------|-------------|----------------|
-| **C** — Resource captures | `robot://captures` liste les photos disponibles passivement | `@mcp.resource("robot://captures")` dans `server.py` |
-| **D** — Progress reporting | `move_forward` reporte la progression en temps réel par paliers | `ctx.report_progress()` + `asyncio.sleep()` par paliers de 1/5 |
-| **E** — Connexion pigpio partagée | Une seule instance `pigpio.pi()` partagée entre moteurs et servos | Instance unique créée dans `robot_lifespan()`, injectée via `MotorController(pi=pi)` et `ServoController(pi=pi)` |
+| **C** : Resource captures | `robot://captures` liste les photos disponibles passivement | `@mcp.resource("robot://captures")` dans `server.py` |
+| **D** : Progress reporting | `move_forward` reporte la progression en temps réel par paliers | `ctx.report_progress()` + `asyncio.sleep()` par paliers de 1/5 |
+| **E** : Connexion pigpio partagée | Une seule instance `pigpio.pi()` partagée entre moteurs et servos | Instance unique créée dans `robot_lifespan()`, injectée via `MotorController(pi=pi)` et `ServoController(pi=pi)` |
 
 ---
 
 ## Auteure
 
 **Vanelle Stéphanie MANGOUA DJOUSSEU**  
-Étudiante ING3 — Systèmes Embarqués et Autonomes  
-ESIEA Paris (Ivry-sur-Seine)  
-vanellestephanie.mangouadjousseu@et.esiea.fr
+Étudiante ING3 (Systèmes Embarqués et Autonomes)  
+ESIEA Paris (Ivry-sur-Seine)
